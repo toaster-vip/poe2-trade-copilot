@@ -10,11 +10,12 @@
     "requiredLevelMax": 68,
     "statGroups": [
       {
-        "type": "explicit-and",
+        "type": "and",
         "filters": [
           {
             "text": "# to Level of all Melee Skills",
-            "min": 3
+            "min": 3,
+            "id": "explicit.stat_9187492"
           }
         ]
       }
