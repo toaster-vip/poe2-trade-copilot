@@ -502,7 +502,7 @@
 
   function syncTopNLabels() {
     const copy=$("#ptc-results");
-    if(copy) copy.textContent=`COPY TOP ${TOP_N} RESULTS`;
+    if(copy) copy.textContent=`COPY TOP ${TOP_N} RESULTS · KG`;
     const save=$("#ptc-save-github");
     if(save) save.textContent=`SAVE TOP ${TOP_N} TO GITHUB`;
   }
@@ -511,6 +511,92 @@
     const button=$("#ptc-results");
     if(!button){setTimeout(install,250);return;}
     button.onclick=copyAllResults;
+    (async function privateTradeReturn(){
+ if(document.getElementById('kg-private-send'))return;
+ if(!/^https:\/\/(www\.)?pathofexile\.com$/.test(location.origin)||!location.pathname.startsWith('/trade2/'))return;
+ let key='manual',home='',ok=false;
+ const check=async candidate=>{
+ if(!candidate||!/^https:\/\/[a-z0-9.-]+\.chatgpt\.site\/$/.test(candidate))return false;
+ const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(candidate));
+ if(Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('')!=='5af98072adf8902d06cb4a827a60961a08558407db21af68a6b22a9572e7658b')return false;
+ home=candidate;try{localStorage.setItem('kg.privateHome',home)}catch{}return true
+ };
+ const note=document.createElement('button');
+ note.type='button';note.id='kg-private-send';
+ note.style.cssText='position:fixed;bottom:16%;right:8px;z-index:2147483647;background:#183737;color:white;padding:12px;border:1px solid #dab678;border-radius:10px';
+ note.textContent='回传到 Kaelgear · 3.4';
+ document.body.append(note);
+ let panel;
+ function mount(){
+ const old=document.querySelector('#ptc-results')||document.querySelector('#ptc-save-github');
+ if(!old||document.querySelector('#kg-panel-send'))return;
+ panel=document.createElement('button');panel.type='button';panel.id='kg-panel-send';
+ panel.textContent='回传到 Kaelgear · 3.4';panel.style.cssText='display:block;width:100%;background:#245045;color:white;padding:9px';
+ panel.onclick=e=>{e.preventDefault();e.stopPropagation();note.click()};old.before(panel);
+ }
+ if(document.querySelector){mount();const timer=setInterval(mount,900);setTimeout(()=>clearInterval(timer),45000)}
+ async function setup(){
+ let nav='';try{nav=performance.getEntriesByType('navigation')[0].name}catch{}
+ const match=(location.hash+' '+nav).match(/#kg2-([a-f0-9]{32})-([a-z0-9.-]+)/);
+ if(match&&await check('https://'+match[2]+'/')){key=match[1];ok=document.referrer.startsWith(home);return}
+ try{if(document.referrer&&await check(new URL(document.referrer).origin+'/'))return}catch{}
+ try{await check(localStorage.getItem('kg.privateHome'))}catch{}
+ }
+ let stopped=false;
+ function collect(){
+ let data=[];
+ for(const sel of ['.resultset .row','.search-results .row','.result-row','.result','[data-id]']){
+ for(const el of document.querySelectorAll(sel)){
+ const t=el.innerText||'';
+ if(!/Physical Damage|Physical DPS|pDPS/i.test(t))continue;
+ const head=t.split(/Asking Price|~b\/o|\S+#\d+\s+listed/i)[0];
+ const lines=head.split('\n').map(x=>x.trim()).filter(x=>x&&!/verified|listed|#\d+|@|https?:|whisper|account|ignore player|hideout/i.test(x));
+ const damage=head.match(/Physical Damage\s*:?\s*(\d+)\s*[-–]\s*(\d+)/i),aps=+head.match(/Attacks per Second\s*:?\s*([\d.]+)/i)?.[1];
+ const pdps=+head.match(/(?:Physical DPS|pDPS)\s*:?\s*([\d.]+)/i)?.[1]||(damage&&aps?(+damage[1]+ +damage[2])*aps/2:0);
+ if(!(pdps>0&&pdps<100000)||!lines.length)continue;
+ const price=t.match(/(?:Asking Price\s*:?|~b\/o)\s*([\d,.]+)\s*[×x]?\s*(Divine Orb|Exalted Orb|Chaos Orb|Regal Orb|Orb of Alchemy|divine|exalted|chaos|regal)\b/i);
+ const stats=lines.filter(x=>/^(Quality|Physical Damage|Elemental Damage|Critical|Attacks per Second|Item Level|Requires|DPS|Level|Lightning Damage|Fire Damage|Cold Damage)/i.test(x));
+ const mods=lines.filter(x=>!stats.includes(x)&&/\d/.test(x)&&/damage|speed|mana|life|accuracy|critical|level of|strength|dexterity|area of effect|leech|enemy|resistance|attack|physical/i.test(x));
+ data.push({item:lines.slice(0,2).join(' · ').slice(0,110),pdps:Math.round(pdps),price:price?price[1]+' '+price[2]:'待核价',stats:stats.join(' | ').slice(0,290),mods:mods.join(' | ').slice(0,650)});
+ if(data.length===25)break;
+ }
+ if(data.length)break;
+ }
+ return data
+ }
+ async function start(){
+ if(!home){
+ const dest=prompt('首次连接：粘贴你的 Kaelgear 装备台网址，以后无需再填。');
+ if(!dest)return;
+ try{await check(new URL(dest.trim()).origin+'/')}catch{}
+ if(!home){alert('装备台网址未通过核对，未发送。');return}
+ }
+ stopped=false;note.textContent='正在读取挂牌 · 点击取消';note.onclick=()=>{stopped=true;note.textContent='回传到 Kaelgear · 3.4';note.onclick=start};
+ let count=0,stable=0;
+ for(let i=0;i<90&&!stopped;i++){
+ await new Promise(r=>setTimeout(r,600));
+ if(stopped)return;
+ const rows=collect();stable=rows.length===count?stable+1:0;count=rows.length;
+ if(!count||stable<4)continue;
+ note.textContent='正在送回 '+count+' 件';
+ location.assign(home+'#return-'+key+'-'+encodeURIComponent(JSON.stringify(rows)));return
+ }
+ if(!stopped){note.textContent='未读到英文挂牌 · 点击重试';note.onclick=start}
+ }
+ await setup();note.onclick=start;if(ok)start();
+})();
+
+    const attachReturn=()=>{
+      const send=document.getElementById("kg-private-send");
+      if(!send||document.getElementById("kg-panel-send"))return;
+      const action=document.createElement("button");
+      action.id="kg-panel-send";action.type="button";
+      action.textContent="回传到 Kaelgear · 3.4";
+      action.style.cssText="display:block!important;background:#245045;color:white;padding:8px";
+      action.onclick=()=>send.click();
+      button.before(action);
+    };
+    attachReturn();setTimeout(attachReturn,2000);
     button.dataset.collectorPatch=PATCH_VERSION;
     syncTopNLabels();
     setTimeout(syncTopNLabels,500);
