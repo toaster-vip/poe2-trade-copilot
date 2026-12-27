@@ -11,13 +11,27 @@
     "statGroups": [
       {
         "type": "and",
-        "filters": []
+        "filters": [
+          {
+            "id": "explicit.stat_55876295",
+            "text": "Leeches #% of Physical Damage as Life",
+            "min": 8,
+            "max": 9
+          },
+          {
+            "id": "explicit.stat_669069897",
+            "text": "Leeches #% of Physical Damage as Mana",
+            "min": 7,
+            "max": 8
+          }
+        ]
       }
     ],
     "price": {
       "option": "divine",
-      "max": 2
-    }
+      "max": 1
+    },
+    "type": "Hungering Longsword"
   },
   "search": true
 }
