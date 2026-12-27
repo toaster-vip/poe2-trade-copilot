@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const PATCH_VERSION = "search-source-1.22";
+  const PATCH_VERSION = "search-source-1.23";
   const API_SOURCE = "https://api.github.com/repos/toaster-vip/poe2-trade-copilot/contents/data/latest-search.json?ref=main";
   const RAW_FALLBACK = "https://raw.githubusercontent.com/toaster-vip/poe2-trade-copilot/main/data/latest-search.json";
   const $ = (s, r = document) => r.querySelector(s);
@@ -350,7 +350,7 @@
 
 
   const OFFICIAL_STATS_URL = "/api/trade2/data/stats";
-  const DIRECT_API_VERSION = "direct-api-1.3";
+  const DIRECT_API_VERSION = "direct-api-1.4";
 
   function directLeague(packet){
     const explicit=packet?.apiSearch?.league;
@@ -386,10 +386,17 @@
   function apiStatGroups(spec,index){
     const groups=Array.isArray(spec?.statGroups)?spec.statGroups:[];
     return groups.map((group,groupIndex)=>{
-      const type=String(group?.type||"and");
+      const explicitOnly=group?.type==="explicit-and";
+      const type=explicitOnly?"and":String(group?.type||"and");
       const allowed=new Set(["and","count","not","if","weight","weight2"]);
       if(!allowed.has(type)) throw new Error(`unsupported stat group type: ${type}`);
       const filters=(Array.isArray(group?.filters)?group.filters:[]).map((filter,filterIndex)=>{
+        if(explicitOnly){
+          const canonical=t=>norm(t).replace(/^\+(?=# )/,"");
+          const hits=[...index.entries()].filter(([id,e])=>id.startsWith("explicit.stat_")&&canonical(e.text)===canonical(filter.text));
+          if(!filter.text||hits.length!==1||(filter.id&&filter.id!==hits[0][0])) throw new Error("Expected one explicit catalog match: "+filter.text+"; got "+hits.length);
+          filter={...filter,id:hits[0][0],text:hits[0][1].text};
+        }
         let id=String(filter?.id||"");
         let live=id?index.get(id):null;
         if(!id){
@@ -435,6 +442,14 @@
       filters.type_filters={filters:{}};
       if(spec.category) filters.type_filters.filters.category={option:String(spec.category)};
       if(spec.rarity) filters.type_filters.filters.rarity={option:String(spec.rarity)};
+    }
+    if(spec?.physicalDpsMin!=null){
+      if(!Number.isSafeInteger(spec.physicalDpsMin)||spec.physicalDpsMin<1)throw new Error("Invalid physical DPS minimum");
+      filters.equipment_filters={filters:{pdps:{min:spec.physicalDpsMin}}};
+    }
+    if(spec?.requiredLevelMax!=null){
+      if(!Number.isInteger(spec.requiredLevelMax)||spec.requiredLevelMax<1||spec.requiredLevelMax>100)throw new Error("Invalid required level");
+      filters.req_filters={filters:{lvl:{max:spec.requiredLevelMax}}};
     }
     if(spec?.price){
       const price={};
