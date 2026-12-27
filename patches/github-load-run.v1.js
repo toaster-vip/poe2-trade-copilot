@@ -85,8 +85,8 @@
           runWrapper:runButton.dataset.runWrapper||""
         };
         const expected={
-          directApi:"direct-api-1.3",
-          statBridge:"search-source-1.22",
+          directApi:"direct-api-1.4",
+          statBridge:"search-source-1.23",
           runWrapper:"run-wrapper-3.2"
         };
         window.__POE2TC_LAST_DEBUG = {
