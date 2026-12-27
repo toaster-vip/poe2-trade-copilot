@@ -1,13 +1,33 @@
 (async function privateTradeReturn(){
- const [,key,host]=location.hash.match(/^#kg2-([a-f0-9]{32})-([a-z0-9.-]+)$/)||[];
- if(!key||location.origin!=='https://www.pathofexile.com'||!location.pathname.startsWith('/trade2/search/poe2/'))return;
- const home='https://'+host+'/';
- const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(home));
- if(Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('')!=='5af98072adf8902d06cb4a827a60961a08558407db21af68a6b22a9572e7658b')return;
- const ok=document.referrer===home||document.referrer.startsWith(home);
+ if(!/^https:\/\/(www\.)?pathofexile\.com$/.test(location.origin)||!location.pathname.startsWith('/trade2/search/poe2/'))return;
+ let key='manual',home='',ok=false;
+ const check=async candidate=>{
+ if(!candidate||!/^https:\/\/[a-z0-9.-]+\.chatgpt\.site\/$/.test(candidate))return false;
+ const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(candidate));
+ if(Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('')!=='5af98072adf8902d06cb4a827a60961a08558407db21af68a6b22a9572e7658b')return false;
+ home=candidate;try{localStorage.setItem('kg.privateHome',home)}catch{}return true
+ };
  const note=document.createElement('button');
- note.style.cssText='position:fixed;top:8px;left:8px;z-index:2147483647;background:#183737;color:white;padding:12px;border:1px solid #dab678;border-radius:10px';
+ note.type='button';note.id='kg-private-send';
+ note.style.cssText='position:fixed;bottom:16%;right:8px;z-index:2147483647;background:#183737;color:white;padding:12px;border:1px solid #dab678;border-radius:10px';
+ note.textContent='回传到 Kaelgear · 3.3';
  document.body.append(note);
+ let panel;
+ function mount(){
+ const old=document.querySelector('#ptc-results')||document.querySelector('#ptc-save-github');
+ if(!old||document.querySelector('#kg-panel-send'))return;
+ panel=document.createElement('button');panel.type='button';panel.id='kg-panel-send';
+ panel.textContent='回传到 Kaelgear · 3.3';panel.style.cssText='display:block;width:100%;background:#245045;color:white;padding:9px';
+ panel.onclick=e=>{e.preventDefault();e.stopPropagation();note.click()};old.before(panel);
+ }
+ if(document.querySelector){mount();const timer=setInterval(mount,900);setTimeout(()=>clearInterval(timer),45000)}
+ async function setup(){
+ let nav='';try{nav=performance.getEntriesByType('navigation')[0].name}catch{}
+ const match=(location.hash+' '+nav).match(/#kg2-([a-f0-9]{32})-([a-z0-9.-]+)/);
+ if(match&&await check('https://'+match[2]+'/')){key=match[1];ok=document.referrer.startsWith(home);return}
+ try{if(document.referrer&&await check(new URL(document.referrer).origin+'/'))return}catch{}
+ try{await check(localStorage.getItem('kg.privateHome'))}catch{}
+ }
  let stopped=false;
  function collect(){
  let data=[];
@@ -31,7 +51,13 @@
  return data
  }
  async function start(){
- note.textContent='正在读取挂牌 · 点击取消';note.onclick=()=>{stopped=true;note.remove()};
+ if(!home){
+ const dest=prompt('首次连接：粘贴你的 Kaelgear 装备台网址，以后无需再填。');
+ if(!dest)return;
+ try{await check(new URL(dest.trim()).origin+'/')}catch{}
+ if(!home){alert('装备台网址未通过核对，未发送。');return}
+ }
+ stopped=false;note.textContent='正在读取挂牌 · 点击取消';note.onclick=()=>{stopped=true;note.textContent='回传到 Kaelgear · 3.3';note.onclick=start};
  let count=0,stable=0;
  for(let i=0;i<90&&!stopped;i++){
  await new Promise(r=>setTimeout(r,600));
@@ -43,13 +69,13 @@
  }
  if(!stopped){note.textContent='未读到英文挂牌 · 点击重试';note.onclick=start}
  }
- if(ok)start();else{note.textContent='将双手剑价格与属性送回 Kaelgear';note.onclick=start}
+ await setup();note.onclick=start;if(ok)start();
 })();
 
 (() => {
   "use strict";
 
-  const VERSION = "remote-bootstrap-3.2";
+  const VERSION = "remote-bootstrap-3.3";
   const REPO = "toaster-vip/poe2-trade-copilot";
   const CORE_SHA = "ca6788b3cb741a844f1794737480df9d907eee44";
   const CORE_PATH = "poe2-trade-copilot.user.js";
