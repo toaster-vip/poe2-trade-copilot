@@ -1,7 +1,55 @@
+(async function privateTradeReturn(){
+ const [,key,host]=location.hash.match(/^#kg2-([a-f0-9]{32})-([a-z0-9.-]+)$/)||[];
+ if(!key||location.origin!=='https://www.pathofexile.com'||!location.pathname.startsWith('/trade2/search/poe2/'))return;
+ const home='https://'+host+'/';
+ const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(home));
+ if(Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('')!=='5af98072adf8902d06cb4a827a60961a08558407db21af68a6b22a9572e7658b')return;
+ const ok=document.referrer===home||document.referrer.startsWith(home);
+ const note=document.createElement('button');
+ note.style.cssText='position:fixed;top:8px;left:8px;z-index:2147483647;background:#183737;color:white;padding:12px;border:1px solid #dab678;border-radius:10px';
+ document.body.append(note);
+ let stopped=false;
+ function collect(){
+ let data=[];
+ for(const sel of ['.resultset .row','.search-results .row','.result-row','.result','[data-id]']){
+ for(const el of document.querySelectorAll(sel)){
+ const t=el.innerText||'';
+ if(!/Physical Damage|Physical DPS|pDPS/i.test(t))continue;
+ const head=t.split(/Asking Price|~b\/o|\S+#\d+\s+listed/i)[0];
+ const lines=head.split('\n').map(x=>x.trim()).filter(x=>x&&!/verified|listed|#\d+|@|https?:|whisper|account|ignore player|hideout/i.test(x));
+ const damage=head.match(/Physical Damage\s*:?\s*(\d+)\s*[-–]\s*(\d+)/i),aps=+head.match(/Attacks per Second\s*:?\s*([\d.]+)/i)?.[1];
+ const pdps=+head.match(/(?:Physical DPS|pDPS)\s*:?\s*([\d.]+)/i)?.[1]||(damage&&aps?(+damage[1]+ +damage[2])*aps/2:0);
+ if(!(pdps>0&&pdps<100000)||!lines.length)continue;
+ const price=t.match(/(?:Asking Price\s*:?|~b\/o)\s*([\d,.]+)\s*[×x]?\s*(Divine Orb|Exalted Orb|Chaos Orb|Regal Orb|Orb of Alchemy|divine|exalted|chaos|regal)\b/i);
+ const stats=lines.filter(x=>/^(Quality|Physical Damage|Elemental Damage|Critical|Attacks per Second|Item Level|Requires|DPS|Level|Lightning Damage|Fire Damage|Cold Damage)/i.test(x));
+ const mods=lines.filter(x=>!stats.includes(x)&&/\d/.test(x)&&/damage|speed|mana|life|accuracy|critical|level of|strength|dexterity|area of effect|leech|enemy|resistance|attack|physical/i.test(x));
+ data.push({item:lines.slice(0,2).join(' · ').slice(0,110),pdps:Math.round(pdps),price:price?price[1]+' '+price[2]:'待核价',stats:stats.join(' | ').slice(0,290),mods:mods.join(' | ').slice(0,650)});
+ if(data.length===25)break;
+ }
+ if(data.length)break;
+ }
+ return data
+ }
+ async function start(){
+ note.textContent='正在读取挂牌 · 点击取消';note.onclick=()=>{stopped=true;note.remove()};
+ let count=0,stable=0;
+ for(let i=0;i<90&&!stopped;i++){
+ await new Promise(r=>setTimeout(r,600));
+ if(stopped)return;
+ const rows=collect();stable=rows.length===count?stable+1:0;count=rows.length;
+ if(!count||stable<4)continue;
+ note.textContent='正在送回 '+count+' 件';
+ location.assign(home+'#return-'+key+'-'+encodeURIComponent(JSON.stringify(rows)));return
+ }
+ if(!stopped){note.textContent='未读到英文挂牌 · 点击重试';note.onclick=start}
+ }
+ if(ok)start();else{note.textContent='将双手剑价格与属性送回 Kaelgear';note.onclick=start}
+})();
+
 (() => {
   "use strict";
 
-  const VERSION = "remote-bootstrap-3.1";
+  const VERSION = "remote-bootstrap-3.2";
   const REPO = "toaster-vip/poe2-trade-copilot";
   const CORE_SHA = "ca6788b3cb741a844f1794737480df9d907eee44";
   const CORE_PATH = "poe2-trade-copilot.user.js";
