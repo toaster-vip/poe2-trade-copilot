@@ -6,20 +6,18 @@
     "status": "securable",
     "category": "weapon.twosword",
     "rarity": "rare",
-    "physicalDpsMin": 550,
+    "physicalDpsMin": 480,
     "requiredLevelMax": 68,
     "statGroups": [
       {
         "type": "and",
-        "filters": [
-          {
-            "text": "# to Level of all Melee Skills",
-            "min": 3,
-            "id": "explicit.stat_9187492"
-          }
-        ]
+        "filters": []
       }
-    ]
+    ],
+    "price": {
+      "option": "divine",
+      "max": 2
+    }
   },
   "search": true
 }
