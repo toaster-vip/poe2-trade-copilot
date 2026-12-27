@@ -1,36 +1,24 @@
 {
   "protocol": "poe2-trade-copilot/search-v5",
   "clear": true,
-  "selects": [
-    {
-      "label": "Item Category",
-      "value": "Two Hand Sword"
-    },
-    {
-      "label": "Item Rarity",
-      "value": "Rare"
-    }
-  ],
-  "fields": [
-    {
-      "label": "Physical DPS",
-      "min": 550
-    },
-    {
-      "label": "Level",
-      "max": 68
-    }
-  ],
-  "statGroups": [
-    {
-      "type": "and",
-      "filters": [
-        {
-          "text": "# to Level of all Melee Skills",
-          "min": 3
-        }
-      ]
-    }
-  ],
+  "apiSearch": {
+    "league": "Conquerors of Wraeclast",
+    "status": "securable",
+    "category": "weapon.twosword",
+    "rarity": "rare",
+    "physicalDpsMin": 550,
+    "requiredLevelMax": 68,
+    "statGroups": [
+      {
+        "type": "explicit-and",
+        "filters": [
+          {
+            "text": "# to Level of all Melee Skills",
+            "min": 3
+          }
+        ]
+      }
+    ]
+  },
   "search": true
 }
